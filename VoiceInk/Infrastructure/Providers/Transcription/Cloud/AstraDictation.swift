@@ -28,7 +28,7 @@ enum AstraDictation {
         process.arguments = ["app-server", "-c", "forced_login_method=\"chatgpt\"", "-c", "features.shell_tool=false",
                              "-c", "web_search=\"disabled\"", "-c", "features.apps=false",
                              "-c", "features.plugins=false", "-c", "features.hooks=false",
-                             "-c", "features.multi_agent=false", "-c", "mcp_servers={}"]
+                             "-c", "features.multi_agent=false", "-c", "notify=[]", "-c", "features.memories=false"]
         process.currentDirectoryURL = folder
         var environment = ProcessInfo.processInfo.environment
         for key in ["OPENAI_API_KEY", "CODEX_API_KEY", "OPENAI_BASE_URL"] { environment.removeValue(forKey: key) }
@@ -81,13 +81,23 @@ enum AstraDictation {
                         guard (result["account"] as? Object)?["type"] as? String == "chatgpt" else {
                             throw Failure("Run codex login and sign in with ChatGPT to use Astra.")
                         }
+                        try send("config/read", 5, ["cwd": folder.path, "includeLayers": false])
+                    case 5:
+                        // Codex merges configuration tables. An empty table leaves inherited servers enabled.
+                        guard let config = result["config"] as? Object else {
+                            throw Failure("Unable to check Codex configuration.")
+                        }
+                        let servers = config["mcp_servers"] as? Object ?? [:]
+                        let disabled = servers.mapValues { _ in ["enabled": false] }
+                        let overrides: Object = ["project_doc_max_bytes": 0, "mcp_servers": disabled]
                         try send("thread/start", 3, [
                             "model": model, "modelProvider": "openai", "ephemeral": true,
                             "sandbox": "read-only", "approvalPolicy": "never", "cwd": folder.path,
-                            "baseInstructions": instructions, "config": ["project_doc_max_bytes": 0]
+                            "baseInstructions": instructions, "config": overrides
                         ])
                     case 3:
                         guard let thread = result["thread"] as? Object, let threadID = thread["id"] as? String,
+                              result["modelProvider"] as? String == "openai",
                               result["model"] as? String == model else { throw Failure("Codex could not select Astra.") }
                         try send("turn/start", 4, ["threadId": threadID, "effort": "low", "input": [
                             ["type": "text", "text": hints], ["type": "localAudio", "path": audioURL.path]
