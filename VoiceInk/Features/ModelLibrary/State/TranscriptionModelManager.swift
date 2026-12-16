@@ -54,7 +54,7 @@ class TranscriptionModelManager: ObservableObject {
                 return transcribeCppModelManager.isModelDownloaded(named: model.name)
             case .nativeApple:
                 if #available(macOS 26, *) { return true } else { return false }
-            case .custom:
+            case .custom, .astra:
                 return true
             default:
                 if let cloudProvider = CloudProviderRegistry.provider(for: model.provider) {

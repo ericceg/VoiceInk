@@ -1,0 +1,24 @@
+name: Build VoiceInk Astra
+on:
+  push:
+    branches: [astra-dictation]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          xcodebuild -version
+          mkdir -p ~/Downloads
+          make local LOCAL_CODESIGN_IDENTITY=-
+          ditto -c -k --keepParent ~/Downloads/VoiceInk.app VoiceInk-Astra.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VoiceInk-Astra
+          path: VoiceInk-Astra.zip

@@ -416,6 +416,20 @@ struct ModelManagementView: View {
             ollamaRow(isSelected: isSelected)
         case .localCLI:
             localCLIRow(isSelected: isSelected)
+        case .astra:
+            let model = TranscriptionModelRegistry.astra
+            let selected = transcriptionModelManager.currentTranscriptionModel?.provider == .astra
+            let select = { transcriptionModelManager.setDefaultTranscriptionModel(model) }
+            ModelCatalogRow(
+                leading: .icon(.symbol("waveform")), title: model.displayName,
+                subtitle: model.description, isSelected: selected, onOpen: select
+            ) {
+                if selected {
+                    CatalogDoneMark(label: "Selected")
+                } else {
+                    CatalogRowButton(title: "Use Astra", action: select)
+                }
+            }
         case .provider(let descriptor):
             providerRow(descriptor, isSelected: isSelected)
         case .customTranscription(let model):

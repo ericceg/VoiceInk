@@ -45,6 +45,11 @@ class CloudTranscriptionService: TranscriptionService {
         -> String
     {
         try Task.checkCancellation()
+        if model.provider == .astra {
+            return try await AstraDictation.transcribe(
+                audioURL: audioURL, language: selectedLanguage(from: context),
+                vocabulary: context.vocabulary?.terms ?? [], timeout: CloudTranscriptionSettings.timeout)
+        }
         let audioData = try loadAudioData(from: audioURL)
         let fileName = audioURL.lastPathComponent
         let language = selectedLanguage(from: context)
