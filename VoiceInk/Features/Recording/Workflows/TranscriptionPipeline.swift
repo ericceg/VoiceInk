@@ -124,7 +124,9 @@ class TranscriptionPipeline {
             }
             let vocabulary = vocabularyPreparation.finish()
             let modelOutput = text
-            text = TranscriptionOutputFilter.filter(text, language: transcriptionConfiguration.language)
+            if !model.isVerbatimAstra {
+                text = TranscriptionOutputFilter.filter(text, language: transcriptionConfiguration.language)
+            }
             let transcriptionDuration = Date().timeIntervalSince(transcriptionStart)
 
             if shouldCancel() {
@@ -134,31 +136,35 @@ class TranscriptionPipeline {
 
             text = text.trimmingCharacters(in: .whitespacesAndNewlines)
 
-            if !assistant.isFollowUp,
+            if !model.isVerbatimAstra, !assistant.isFollowUp,
                 let processedText = triggerWordModeSelection(text)
             {
                 text = processedText
             }
 
-            text = try await vocabulary.correctTranscription(text)
+            if !model.isVerbatimAstra {
+                text = try await vocabulary.correctTranscription(text)
+            }
             if shouldCancel() {
                 await finishCanceledTranscription()
                 return
             }
 
             let formattingConfiguration = resolveFormattingConfiguration()
-            let resolvedEnhancementConfiguration = enhancementConfiguration()
+            let resolvedEnhancementConfiguration = model.isVerbatimAstra ? nil : enhancementConfiguration()
             let resolvedOutputConfiguration = outputConfiguration()
             let modeMetadata = metadata(
                 for: formattingConfiguration.mode ?? resolvedEnhancementConfiguration?.mode
                     ?? resolvedOutputConfiguration.mode ?? transcriptionConfiguration.mode
             )
 
-            if formattingConfiguration.isTextFormattingEnabled {
+            if !model.isVerbatimAstra, formattingConfiguration.isTextFormattingEnabled {
                 text = ParagraphFormatter.format(text)
             }
 
-            text = WordReplacementService.shared.applyReplacements(to: text, using: modelContext)
+            if !model.isVerbatimAstra {
+                text = WordReplacementService.shared.applyReplacements(to: text, using: modelContext)
+            }
             let cleanedText = text
 
             let actualDuration = await AudioFileMetadata.duration(for: audioURL)

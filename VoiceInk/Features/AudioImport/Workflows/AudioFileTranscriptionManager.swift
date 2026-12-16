@@ -179,18 +179,24 @@ class AudioTranscriptionManager: ObservableObject {
             )
             let transcriptionDuration = Date().timeIntervalSince(transcriptionStart)
             let modelOutput = text
-            text = TranscriptionOutputFilter.filter(text, language: transcriptionConfiguration.language)
+            if !currentModel.isVerbatimAstra {
+                text = TranscriptionOutputFilter.filter(text, language: transcriptionConfiguration.language)
+            }
             text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-            text = try await vocabulary.correctTranscription(text)
+            if !currentModel.isVerbatimAstra {
+                text = try await vocabulary.correctTranscription(text)
+            }
 
             let modeMetadata = transcriptionConfiguration.metadata
             let formattingConfiguration = ModeRuntimeResolver.transcriptionFormattingConfiguration(mode: mode)
 
-            if formattingConfiguration.isTextFormattingEnabled {
+            if !currentModel.isVerbatimAstra, formattingConfiguration.isTextFormattingEnabled {
                 text = ParagraphFormatter.format(text)
             }
 
-            text = WordReplacementService.shared.applyReplacements(to: text, using: modelContext)
+            if !currentModel.isVerbatimAstra {
+                text = WordReplacementService.shared.applyReplacements(to: text, using: modelContext)
+            }
             let cleanedText = text
             try Task.checkCancellation()
 
@@ -210,7 +216,7 @@ class AudioTranscriptionManager: ObservableObject {
 
             if let enhancementService = engine.enhancementService,
                 let enhancementConfiguration,
-                enhancementConfiguration.isEnabled,
+                !currentModel.isVerbatimAstra, enhancementConfiguration.isEnabled,
                 enhancementService.isConfigured(for: enhancementConfiguration)
             {
                 item.status = .processing(phase: .enhancing)

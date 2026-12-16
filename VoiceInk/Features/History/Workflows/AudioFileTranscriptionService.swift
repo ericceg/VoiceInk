@@ -75,16 +75,22 @@ class AudioTranscriptionService: ObservableObject {
             var text = try await serviceRegistry.transcribe(audioURL: url, model: model, context: requestContext)
             let transcriptionDuration = Date().timeIntervalSince(transcriptionStart)
             let modelOutput = text
-            text = TranscriptionOutputFilter.filter(text, language: language)
+            if !model.isVerbatimAstra {
+                text = TranscriptionOutputFilter.filter(text, language: language)
+            }
             text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-            text = try await vocabulary.correctTranscription(text)
+            if !model.isVerbatimAstra {
+                text = try await vocabulary.correctTranscription(text)
+            }
             let formattingConfiguration = ModeRuntimeResolver.transcriptionFormattingConfiguration(mode: mode)
 
-            if formattingConfiguration.isTextFormattingEnabled {
+            if !model.isVerbatimAstra, formattingConfiguration.isTextFormattingEnabled {
                 text = ParagraphFormatter.format(text)
             }
 
-            text = WordReplacementService.shared.applyReplacements(to: text, using: modelContext)
+            if !model.isVerbatimAstra {
+                text = WordReplacementService.shared.applyReplacements(to: text, using: modelContext)
+            }
             let cleanedText = text
 
             let audioAsset = AVURLAsset(url: url)
@@ -120,7 +126,7 @@ class AudioTranscriptionService: ObservableObject {
             // Apply AI enhancement if enabled
             if let enhancementService = enhancementService,
                 let enhancementConfiguration,
-                enhancementConfiguration.isEnabled,
+                !model.isVerbatimAstra, enhancementConfiguration.isEnabled,
                 enhancementService.isConfigured(for: enhancementConfiguration)
             {
                 do {

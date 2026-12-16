@@ -60,6 +60,10 @@ extension TranscriptionModel {
         hasher.combine(id)
     }
 
+    var isVerbatimAstra: Bool {
+        provider == .astra && name == TranscriptionModelRegistry.astraRaw.name
+    }
+
     var language: String {
         isMultilingualModel ? String(localized: "Multilingual") : String(localized: "English")
     }

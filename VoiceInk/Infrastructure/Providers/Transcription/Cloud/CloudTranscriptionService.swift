@@ -48,7 +48,8 @@ class CloudTranscriptionService: TranscriptionService {
         if model.provider == .astra {
             return try await AstraDictation.transcribe(
                 audioURL: audioURL, language: selectedLanguage(from: context),
-                vocabulary: context.vocabulary?.terms ?? [], timeout: CloudTranscriptionSettings.timeout)
+                vocabulary: context.vocabulary?.terms ?? [], timeout: CloudTranscriptionSettings.timeout,
+                verbatim: model.isVerbatimAstra)
         }
         let audioData = try loadAudioData(from: audioURL)
         let fileName = audioURL.lastPathComponent

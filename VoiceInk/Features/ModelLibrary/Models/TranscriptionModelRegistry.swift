@@ -9,9 +9,15 @@ enum TranscriptionModelRegistry {
         supportedLanguages: LanguageDictionary.forProvider(isMultilingual: true, provider: .astra)
     )
 
+    static let astraRaw = CloudModel(
+        name: "codex-astra-raw", displayName: "GPT-6.3 Astra (Raw)",
+        description: "Keeps fillers, repetitions and corrections. Uses your ChatGPT plan via Codex.",
+        provider: .astra, isMultilingual: true, supportedLanguages: astra.supportedLanguages
+    )
+
     static var models: [any TranscriptionModel] {
         let cloudModels: [any TranscriptionModel] = CloudProviderRegistry.allProviders.flatMap { $0.models }
-        return predefinedModels + [astra] + cloudModels + CustomCloudModelManager.shared.customModels
+        return predefinedModels + [astra, astraRaw] + cloudModels + CustomCloudModelManager.shared.customModels
     }
 
     static func model(forSelectionKey key: String, in models: [any TranscriptionModel]) -> (any TranscriptionModel)? {

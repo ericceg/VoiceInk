@@ -16,3 +16,11 @@ Run `scripts/astra/test.sh` to compile the adapter and check rejection of an uns
 swiftc VoiceInk/Infrastructure/Providers/Transcription/Cloud/AstraDictation.swift scripts/astra/Transcribe.swift -o astra-transcribe
 ./astra-transcribe recording.wav
 ```
+
+## Raw dictation
+
+Create a separate mode with **GPT-6.3 Astra (Raw)**, Auto-detect, and Paste. Use the mode picker or assign it a shortcut. The original Astra model keeps its cleanup behavior. Both use the same Codex login.
+
+Raw requests every audible hesitation, repetition, false start and correction with punctuation. It skips VoiceInk filler removal, trigger-word switching during transcription, vocabulary correction, paragraph formatting, word replacement and AI enhancement. Spelling hints still go to Astra. The model can miss sounds or mishear speech. Use the original audio when exact wording matters.
+
+For the standalone check use `./astra-transcribe --raw recording.wav`.

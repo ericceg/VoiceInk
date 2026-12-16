@@ -31,7 +31,7 @@ enum ModelCatalogItem: Identifiable {
     case refine(VoiceInkRefineModel)
     case ollama
     case localCLI
-    case astra
+    case astra(CloudModel)
     case provider(ProviderDescriptor)
     case customTranscription(CustomCloudModel)
     case customEnhancement(CustomAIProviderConfig)
@@ -46,7 +46,7 @@ enum ModelCatalogItem: Identifiable {
         case .refine(let model): return "refine:\(model.id)"
         case .ollama: return "ollama"
         case .localCLI: return "local-cli"
-        case .astra: return "codex-astra"
+        case .astra(let model): return model.name
         case .provider(let descriptor): return "provider:\(descriptor.id)"
         case .customTranscription(let model): return "custom-transcription:\(model.id.uuidString)"
         case .customEnhancement(let provider): return "custom-enhancement:\(provider.id.uuidString)"
@@ -445,7 +445,9 @@ struct ModelCatalogBuilder {
             ModelCatalogSection(
                 id: "local-enhancement", title: "Local Enhancement",
                 items: VoiceInkRefineModel.allCases.map(ModelCatalogItem.refine) + [.ollama, .localCLI]),
-            ModelCatalogSection(id: "cloud", title: "Cloud Providers", items: [.astra] + providers.map(ModelCatalogItem.provider)),
+            ModelCatalogSection(id: "cloud", title: "Cloud Providers", items: [
+                .astra(TranscriptionModelRegistry.astra), .astra(TranscriptionModelRegistry.astraRaw)
+            ] + providers.map(ModelCatalogItem.provider)),
             ModelCatalogSection(
                 id: "custom-transcription", title: "Custom Transcription",
                 items: customTranscriptionModels.map(ModelCatalogItem.customTranscription),
@@ -556,8 +558,8 @@ struct ModelCatalogBuilder {
         case .localCLI:
             return ["CLI", String(localized: "command terminal script"), "Claude Codex Copilot Pi", enhancementTerms]
                 .joined(separator: " ")
-        case .astra:
-            return "GPT-6.3 Astra ChatGPT OpenAI Codex cloud transcription"
+        case .astra(let model):
+            return "\(model.displayName) \(model.description) ChatGPT OpenAI Codex cloud transcription"
         case .provider(let descriptor):
             var parts = [descriptor.displayName, String(localized: "cloud API")]
             if descriptor.hasTranscription {
